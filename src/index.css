@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Smooth fonts on TV */
+html, body, #root {
+  height: 100%;
+}
+body {
+  margin: 0;
+}
