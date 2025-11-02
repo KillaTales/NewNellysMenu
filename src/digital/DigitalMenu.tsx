@@ -2,7 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 /**
- * NEW NELLY’S – Digital TV Menu (Original Rotating Version)
+ * NEW NELLY’S – Digital TV Menu (Auto-fit + Mobile/Desktop Centered)
+ * - Fixes prior syntax errors in slidesData (removed stray object, ensured key/bg/content on every slide)
+ * - Centers content for phone & desktop, prevents bottom clipping
+ * - Reserves safe area for flags + dots + device insets; measures dots height dynamically
+ * - Adds lightweight runtime tests via console.assert/console.error
  */
 
 const ROTATE_MS = 7000; // slide duration
@@ -17,21 +21,26 @@ const brand = {
 
 const logoUrl = "/mnt/data/new nelly.jpg";
 
+// Reserved vertical space constants (flag bars + dots + safety)
+const FLAG_Y = 24; // 2 x h-3 bars ~24px
+const DOTS_Y = 64; // default pagination dots estimate (will be measured at runtime)
+const SAFE_Y = 24; // breathing room
+
 const title = (t: string) => (
-  <div className="flex items-center justify-between mb-4">
+  <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-4 text-center md:text-left">
     <div className="flex items-center gap-4">
-      <img src={logoUrl} alt="New Nelly's Logo" className="h-16 w-auto rounded-md bg-white p-1 shadow-md" />
-      <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">{t}</h1>
+      <img src={logoUrl} alt="New Nelly's Logo" className="h-14 md:h-16 w-auto rounded-md bg-white p-1 shadow-md" />
+      <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">{t}</h1>
     </div>
-    <div className="text-right leading-tight">
-      <div className="text-xl font-semibold">{brand.name}</div>
+    <div className="md:text-right leading-tight">
+      <div className="text-lg md:text-xl font-semibold">{brand.name}</div>
       <div className="text-sm opacity-80">{brand.tagline}</div>
     </div>
   </div>
 );
 
 const footer = (
-  <div className="mt-6 pt-4 border-t border-white/20 text-sm flex flex-wrap items-center justify-between gap-2">
+  <div className="mt-6 pt-4 border-t border-white/20 text-sm flex flex-col md:flex-row items-center justify-center md:justify-between gap-2 text-center">
     <span className="font-medium">{brand.address}</span>
     <span className="font-medium">{brand.phone}</span>
     <span className="opacity-90">{brand.hours}</span>
@@ -97,18 +106,17 @@ const Panel: React.FC<{ children: React.ReactNode; className?: string }> = ({ ch
   <div className={"grid grid-cols-1 md:grid-cols-2 gap-6 " + (className ?? "")}>{children}</div>
 );
 
-const Card: React.FC<{ title?: string; children?: React.ReactNode }> = ({ title, children }) => (
-  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 shadow-md">
+const Card: React.FC<{ title?: string; children?: React.ReactNode; className?: string }> = ({ title, children, className }) => (
+  <div className={"bg-white/10 backdrop-blur-sm rounded-2xl p-5 shadow-md " + (className ?? "")}>
     {title && <div className="text-2xl font-bold mb-3">{title}</div>}
     <div className="grid grid-cols-1 gap-2 text-lg">{children}</div>
   </div>
 );
 
-// Photo-forward item (adds optional image slot). To attach a photo, add imgSrc to any item usage, e.g.
-// <PhotoItem name="Mangú" price="7" imgSrc="/images/mangu.jpg" />
-const PhotoItem: React.FC<{ name: string; price?: string; imgSrc?: string; alt?: string }> = ({ name, price, imgSrc, alt }) => (
-  <div className="flex items-center gap-4 bg-white/10 rounded-xl p-3">
-    <div className="h-24 w-24 shrink-0 rounded-lg overflow-hidden bg-white/40">
+// Photo-forward item (adds optional image slot)
+const PhotoItem: React.FC<{ name: string; price?: string; imgSrc?: string; alt?: string; size?: 'sm' | 'md' }> = ({ name, price, imgSrc, alt, size = 'md' }) => (
+  <div className={"flex items-center bg-white/10 rounded-xl " + (size === 'sm' ? 'gap-3 p-2' : 'gap-4 p-3')}>
+    <div className={(size === 'sm' ? 'h-20 w-20' : 'h-24 w-24') + ' shrink-0 rounded-lg overflow-hidden bg-white/40'}>
       {imgSrc ? (
         <img src={imgSrc} alt={alt || name} className="h-full w-full object-cover" />
       ) : (
@@ -116,7 +124,7 @@ const PhotoItem: React.FC<{ name: string; price?: string; imgSrc?: string; alt?:
       )}
     </div>
     <div className="flex-1 flex items-baseline justify-between">
-      <span className="font-semibold pr-3">{name}</span>
+      <span className={"font-semibold pr-3 " + (size === 'sm' ? 'text-base' : '')}>{name}</span>
       {price && <span className="tabular-nums font-bold">{price}</span>}
     </div>
   </div>
@@ -129,7 +137,7 @@ const Item: React.FC<{ name: string; price?: string }> = ({ name, price }) => (
   </div>
 );
 
-// ===== MENU DATA (Rice & Beans slide removed) =====
+// ===== MENU DATA =====
 const slidesData = [
   // 1) Breakfast
   {
@@ -202,23 +210,23 @@ const slidesData = [
       </>
     ),
   },
-  // 4) Daily Specials – Monday
+  // 4) Daily Specials – Monday (tight layout)
   {
     key: "specials-mon",
     bg: "from-sky-600 via-blue-700 to-indigo-700",
     content: (
       <>
         {title("🍛 Daily Specials – Monday")}
-        <Card>
-          <PhotoItem name="Baked Chicken" price="7/11" />
-          <PhotoItem name="Stew Chicken" price="7/11" />
-          <PhotoItem name="Macaroni & Beef" price="7/11" />
-          <PhotoItem name="Roast Pork" price="7/11" />
-          <PhotoItem name="Roast Onion Steak" price="10/14" />
-          <PhotoItem name="Stew Beef" price="10/14" />
-          <PhotoItem name="Oxtails" price="12/16" />
-          <PhotoItem name="Fried Smoked Pork Chops" price="11/15" />
-          <PhotoItem name="Fried Fish" price="12/16" />
+        <Card className="p-4">
+          <PhotoItem size="sm" name="Baked Chicken" price="7/11" />
+          <PhotoItem size="sm" name="Stew Chicken" price="7/11" />
+          <PhotoItem size="sm" name="Macaroni & Beef" price="7/11" />
+          <PhotoItem size="sm" name="Roast Pork" price="7/11" />
+          <PhotoItem size="sm" name="Roast Onion Steak" price="10/14" />
+          <PhotoItem size="sm" name="Stew Beef" price="10/14" />
+          <PhotoItem size="sm" name="Oxtails" price="12/16" />
+          <PhotoItem size="sm" name="Fried Smoked Pork Chops" price="11/15" />
+          <PhotoItem size="sm" name="Fried Fish" price="12/16" />
         </Card>
         {footer}
       </>
@@ -359,18 +367,14 @@ const slidesData = [
     content: (
       <>
         {title("🥟 Sides")}
-        <Panel>
-          <Card>
-            <PhotoItem name="Fried Sweet Potato" price="5" />
-            <PhotoItem name="Fried Green Bananas" price="5" />
-            <PhotoItem name="Fried Green Plantains" price="5" />
-          </Card>
-          <Card>
-            <PhotoItem name="Fried Sweet Plantains" price="5" />
-            <PhotoItem name="Fried Yucca" price="5" />
-            <PhotoItem name="Fried Cassava" price="5" />
-          </Card>
-        </Panel>
+        <Card className="p-5">
+          <PhotoItem name="Fried Sweet Potato" price="5" />
+          <PhotoItem name="Fried Green Bananas" price="5" />
+          <PhotoItem name="Fried Green Plantains" price="5" />
+          <PhotoItem name="Fried Sweet Plantains" price="5" />
+          <PhotoItem name="Fried Yucca" price="5" />
+          <PhotoItem name="Fried Cassava" price="5" />
+        </Card>
         {footer}
       </>
     ),
@@ -382,24 +386,24 @@ const slidesData = [
     content: (
       <>
         {title("🧃 Juices • 🥤 Shakes")}
-        <Panel>
-          <Card title="Juices">
-            <PhotoItem name="Passionfruit" price="4" />
-            <PhotoItem name="Tamarind" price="4" />
-            <PhotoItem name="Lemonade" price="3" />
-            <PhotoItem name="Mango" price="3" />
-            <PhotoItem name="Tamarindo" price="3" />
-            <PhotoItem name="Soursop" price="4" />
-            <PhotoItem name="Marney" price="4" />
-            <PhotoItem name="Morir Soñando" price="4" />
+        <Panel className="gap-4">
+          <Card title="Juices" className="p-3">
+            <Item name="Passionfruit" price="4" />
+            <Item name="Tamarind" price="4" />
+            <Item name="Lemonade" price="3" />
+            <Item name="Mango" price="3" />
+            <Item name="Tamarindo" price="3" />
+            <Item name="Soursop" price="4" />
+            <Item name="Marney" price="4" />
+            <Item name="Morir Soñando" price="4" />
           </Card>
-          <Card title="Shakes (each)">
-            <PhotoItem name="Mango" price="5" />
-            <PhotoItem name="Banana" price="5" />
-            <PhotoItem name="Papaya" price="5" />
-            <PhotoItem name="Pineapple" price="5" />
-            <PhotoItem name="Strawberry" price="5" />
-            <PhotoItem name="Passionfruit" price="5" />
+          <Card title="Shakes (each)" className="p-3">
+            <Item name="Mango" price="5" />
+            <Item name="Banana" price="5" />
+            <Item name="Papaya" price="5" />
+            <Item name="Pineapple" price="5" />
+            <Item name="Strawberry" price="5" />
+            <Item name="Passionfruit" price="5" />
           </Card>
         </Panel>
         {footer}
@@ -413,28 +417,54 @@ const slidesData = [
     content: (
       <>
         {title("🍰 Desserts")}
-        <Panel>
-          <Card>
-            <PhotoItem name="Tres Leche" price="4" />
-            <PhotoItem name="Rice Pudding" price="4" />
-            <PhotoItem name="Flan" price="4" />
-          </Card>
-          <Card>
-            <PhotoItem name="Carrot Cake" price="4" />
-            <PhotoItem name="Pineapple Cake" price="4" />
-            <PhotoItem name="Strawberry Cake" price="4" />
-            <PhotoItem name="Dominican Cake" price="4" />
-          </Card>
-        </Panel>
+        <Card className="p-3 md:p-5">
+          <PhotoItem size="sm" name="Tres Leche" price="4" />
+          <PhotoItem size="sm" name="Rice Pudding" price="4" />
+          <PhotoItem size="sm" name="Flan" price="4" />
+          <PhotoItem size="sm" name="Carrot Cake" price="4" />
+          <PhotoItem size="sm" name="Pineapple Cake" price="4" />
+          <PhotoItem size="sm" name="Strawberry Cake" price="4" />
+          <PhotoItem size="sm" name="Dominican Cake" price="4" />
+        </Card>
         {footer}
       </>
     ),
   },
-];
+] as const;
+
+type Slide = (typeof slidesData)[number];
 
 export default function DigitalMenu() {
   const [index, setIndex] = useState(0);
   const total = slidesData.length;
+
+  // --- Runtime tests ---
+  useEffect(() => {
+    const keys = slidesData.map((s) => s.key);
+    console.assert(new Set(keys).size === keys.length, "[Test] Slide keys must be unique");
+    console.assert(total > 0, "[Test] There should be at least one slide");
+    console.assert(FLAG_Y + DOTS_Y + SAFE_Y === 112, "[Test] ReservedY math should equal 112");
+    console.assert(
+      ["specials-sun","specials-mon","specials-tue","specials-wed","specials-thu","specials-fri","specials-sat"].every(k => keys.includes(k)),
+      "[Test] All daily special keys should exist"
+    );
+
+    // Additional tests
+    try {
+      // shape of slides
+      slidesData.forEach((s, i) => {
+        if (!s || typeof s !== "object") throw new Error(`slide[${i}] is not an object`);
+        if (!("key" in s) || typeof (s as Slide).key !== "string") throw new Error(`slide[${i}] missing key`);
+        if (!("bg" in s) || typeof (s as Slide).bg !== "string") throw new Error(`slide[${i}] missing bg`);
+        if (!("content" in s)) throw new Error(`slide[${i}] missing content`);
+      });
+      console.assert(slidesData.find(s => s.key === "specials-mon"), "[Test] Monday slide exists");
+      console.assert(slidesData.find(s => s.key === "specials-tue"), "[Test] Tuesday slide exists");
+      console.assert(slidesData.find(s => s.key === "drinks"), "[Test] Drinks (Juices/Shakes) slide exists");
+    } catch (e) {
+      console.error("[Test] Slides data shape error:", e);
+    }
+  }, [total]);
 
   useEffect(() => {
     if (total === 0) return console.error("[Menu] No slides available");
@@ -459,14 +489,24 @@ export default function DigitalMenu() {
   }, [index]);
 
   // Today badge logic: map JS day (0=Sun..6=Sat) to specials-* keys
-  const dayKeyMap = useMemo(() => (
-    ["specials-sun", "specials-mon", "specials-tue", "specials-wed", "specials-thu", "specials-fri", "specials-sat"]
-  ), []);
+  const dayKeyMap = useMemo(
+    () => [
+      "specials-sun",
+      "specials-mon",
+      "specials-tue",
+      "specials-wed",
+      "specials-thu",
+      "specials-fri",
+      "specials-sat",
+    ],
+    []
+  );
   const todayKey = dayKeyMap[new Date().getDay()];
   const isToday = slide?.key === todayKey;
 
   // --- Auto-fit logic: scale content so it always fits the screen ---
   const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const dotsRef = React.useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
@@ -474,16 +514,22 @@ export default function DigitalMenu() {
     if (!el) return;
 
     const fit = () => {
-      const viewportH = window.innerHeight;
+      const viewportH = window.visualViewport?.height ?? window.innerHeight;
       const viewportW = window.innerWidth;
-      // Reserve space for flag bars (top/bottom), slide dots, and padding
-      const reservedY = 3 + 3 + 56; // px
+      const isMobile = viewportW < 768;
+
+      // Reserve space for UI chrome
+      const dotsH = dotsRef.current ? Math.ceil(dotsRef.current.getBoundingClientRect().height + 16) : DOTS_Y; // measure + margin
+      let reservedY = FLAG_Y + dotsH + SAFE_Y; // px
+      // Extra cushion for Monday (largest list) to guarantee fit on small devices
+      if (["specials-mon", "drinks"].includes(slidesData[index]?.key)) reservedY += 32;
       const maxH = Math.max(100, viewportH - reservedY);
-      const maxW = Math.max(100, viewportW - 32);
+      const sidePad = isMobile ? 32 : 80; // match px-4/md:px-10
+      const maxW = Math.max(100, viewportW - sidePad);
 
       // Reset scale to measure natural size
       el.style.transform = "scale(1)";
-      el.style.transformOrigin = "top left";
+
       const rect = el.getBoundingClientRect();
       const neededH = rect.height;
       const neededW = rect.width;
@@ -503,7 +549,7 @@ export default function DigitalMenu() {
 
   if (!slide) {
     return (
-      <div className="w-full h-screen flex items-center justify-center text-white bg-black">
+      <div className="w-full h-[100dvh] min-h-[100dvh] flex items-center justify-center text-white bg-black">
         <div className="text-center">
           <p className="text-3xl font-bold">Menu is loading…</p>
         </div>
@@ -512,7 +558,7 @@ export default function DigitalMenu() {
   }
 
   return (
-    <div className="relative w-full h-screen bg-gradient-to-br text-white">
+    <div className="relative w-full h-[100dvh] min-h-[100dvh] bg-gradient-to-br text-white">
       {/* Accent layers */}
       <AccentFrame />
       <TextureOverlay />
@@ -536,18 +582,24 @@ export default function DigitalMenu() {
             </div>
           )}
 
-          {/* Auto-fit wrapper */}
-          <div
-            ref={contentRef}
-            style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: "max-content" }}
-          >
-            {slide.content}
+          {/* Auto-fit wrapper (centered for phone & desktop) */}
+          <div className="absolute inset-0 grid place-items-center px-4 md:px-10 pb-24 md:pb-28">
+            <div
+              ref={contentRef}
+              style={{ transform: `scale(${scale})`, transformOrigin: "top center", width: "max-content" }}
+            >
+              {slide.content}
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>
 
       {/* Slide dots */}
-      <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2">
+      <div
+        ref={dotsRef}
+        className="absolute left-0 right-0 flex items-center justify-center gap-2"
+        style={{ bottom: "max(1rem, env(safe-area-inset-bottom, 0px))", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      >
         {slidesData.map((s, i) => (
           <button
             key={s.key}
